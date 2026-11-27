@@ -170,6 +170,24 @@ export default function App() {
     resetAuction: wrap(api.resetAuction, 'Auction reset completed.'),
   };
 
+  const testResetOnRefresh = snapshot?.settings?.test_reset_on_refresh === '1';
+
+  const handleToggleTestReset = useCallback(async () => {
+    try {
+      const nextVal = testResetOnRefresh ? '0' : '1';
+      const res = await api.updateSettings({ test_reset_on_refresh: nextVal });
+      if (res?.snapshot) setSnapshot(res.snapshot);
+      showToast(
+        nextVal === '1'
+          ? 'Test Mode ON: Page refresh will clear all sold details.'
+          : 'Live Mode ON: Auction progress will be preserved on refresh.',
+        'info'
+      );
+    } catch (err) {
+      showToast(err.message || 'Failed to update mode', 'error');
+    }
+  }, [testResetOnRefresh, showToast]);
+
   if (loading || !snapshot) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-stadium-950 text-white">
@@ -189,24 +207,6 @@ export default function App() {
       />
     );
   }
-
-  const testResetOnRefresh = snapshot?.settings?.test_reset_on_refresh === '1';
-
-  const handleToggleTestReset = useCallback(async () => {
-    try {
-      const nextVal = testResetOnRefresh ? '0' : '1';
-      const res = await api.updateSettings({ test_reset_on_refresh: nextVal });
-      if (res?.snapshot) setSnapshot(res.snapshot);
-      showToast(
-        nextVal === '1'
-          ? 'Test Mode ON: Page refresh will clear all sold details.'
-          : 'Live Mode ON: Auction progress will be preserved on refresh.',
-        'info'
-      );
-    } catch (err) {
-      showToast(err.message || 'Failed to update mode', 'error');
-    }
-  }, [testResetOnRefresh, showToast]);
 
   return (
     <div className="min-h-screen pb-24 sm:pb-10">
