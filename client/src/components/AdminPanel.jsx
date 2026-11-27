@@ -95,6 +95,8 @@ export default function AdminPanel({
     setBusy(key);
     try {
       await fn();
+    } catch {
+      // Error toast is already displayed by parent wrapper
     } finally {
       setBusy('');
     }
@@ -148,6 +150,7 @@ export default function AdminPanel({
                 className="hidden"
                 onChange={(e) => {
                   const f = e.target.files?.[0];
+                  e.target.value = '';
                   if (!f) return;
                   runBusy('upload', async () => {
                     const res = await onUploadExcel(f);
@@ -237,8 +240,10 @@ export default function AdminPanel({
                   onChange={(e) => {
                     const files = e.target.files;
                     if (!files?.length) return;
+                    const list = Array.from(files);
+                    e.target.value = '';
                     runBusy('batchPhotos', async () => {
-                      const res = await onUploadBatchPhotos(files);
+                      const res = await onUploadBatchPhotos(list);
                       setPhotoCacheResult({
                         cachedCount: res.matched,
                         total: res.uploaded,
@@ -354,7 +359,10 @@ export default function AdminPanel({
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              runBusy('settings', () => onUpdateSettings(settingsForm));
+              runBusy('settings', async () => {
+                await onUpdateSettings(settingsForm);
+                setSettingsForm((s) => ({ ...s, new_admin_passcode: '' }));
+              });
             }}
             className="grid grid-cols-1 gap-3 border-t border-white/10 pt-4 sm:grid-cols-3"
           >
@@ -533,6 +541,13 @@ function TeamQuickEditor({ team, onSave, onUploadLogo }) {
   const [budget, setBudget] = useState(team.initial_budget);
   const [color, setColor] = useState(team.color);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    setName(team.name);
+    setShortName(team.short_name);
+    setBudget(team.initial_budget);
+    setColor(team.color);
+  }, [team.name, team.short_name, team.initial_budget, team.color]);
 
   return (
     <div

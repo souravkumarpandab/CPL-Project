@@ -816,11 +816,16 @@ app.put('/api/settings', requireAdmin, (req, res) => {
     }
     if (league_title) setSetting('league_title', String(league_title).trim());
     if (season_label) setSetting('season_label', String(season_label).trim());
+    let newToken = null;
     if (new_admin_passcode && String(new_admin_passcode).trim().length >= 3) {
       setSetting('admin_passcode', String(new_admin_passcode).trim());
+      newToken = issueAdminToken();
     }
 
-    res.json({ snapshot: broadcastSnapshot('settings') });
+    res.json({
+      snapshot: broadcastSnapshot('settings'),
+      ...(newToken ? { token: newToken } : {}),
+    });
   } catch (err) {
     res.status(400).json({ error: err.message });
   }

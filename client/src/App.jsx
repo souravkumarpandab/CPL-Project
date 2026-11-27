@@ -37,20 +37,27 @@ export default function App() {
     return () => clearTimeout(t);
   }, [toast]);
 
-  // Verify existing admin token & initial state
+  // Verify existing admin token & initial state (auto-clear sold in Test Mode on refresh)
   useEffect(() => {
     let cancelled = false;
     async function init() {
       try {
-        const data = await api.getState();
-        if (!cancelled) setSnapshot(data);
+        let data = await api.getState();
         if (getStoredToken()) {
           const authRes = await api.verifyAuth();
           if (!cancelled) {
-            setIsAdmin(Boolean(authRes.valid));
-            if (!authRes.valid) setStoredToken('');
+            const valid = Boolean(authRes.valid);
+            setIsAdmin(valid);
+            if (!valid) {
+              setStoredToken('');
+            } else if (data?.settings?.test_reset_on_refresh === '1') {
+              await api.resetAuction(false);
+              const startedRes = await api.startAuction();
+              if (startedRes?.snapshot) data = startedRes.snapshot;
+            }
           }
         }
+        if (!cancelled) setSnapshot(data);
       } catch (err) {
         if (!cancelled) showToast(err.message, 'error');
       } finally {
@@ -260,7 +267,11 @@ export default function App() {
             'Batch photos matched & face detection completed!'
           )}
           onLoadDemo={wrap(api.loadDemo, 'Demo players loaded for testing!')}
-          onUpdateSettings={wrap(api.updateSettings, 'Settings saved!')}
+          onUpdateSettings={wrap(async (payload) => {
+            const res = await api.updateSettings(payload);
+            if (res?.token) setStoredToken(res.token);
+            return res;
+          }, 'Settings saved!')}
           onUpdateTeam={wrap(api.updateTeam, 'Team updated!')}
           onUploadLogo={wrap(api.uploadTeamLogo, 'Team logo uploaded!')}
           testResetOnRefresh={testResetOnRefresh}
