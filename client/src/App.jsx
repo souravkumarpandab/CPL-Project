@@ -190,6 +190,24 @@ export default function App() {
     );
   }
 
+  const testResetOnRefresh = snapshot?.settings?.test_reset_on_refresh === '1';
+
+  const handleToggleTestReset = useCallback(async () => {
+    try {
+      const nextVal = testResetOnRefresh ? '0' : '1';
+      const res = await api.updateSettings({ test_reset_on_refresh: nextVal });
+      if (res?.snapshot) setSnapshot(res.snapshot);
+      showToast(
+        nextVal === '1'
+          ? 'Test Mode ON: Page refresh will clear all sold details.'
+          : 'Live Mode ON: Auction progress will be preserved on refresh.',
+        'info'
+      );
+    } catch (err) {
+      showToast(err.message || 'Failed to update mode', 'error');
+    }
+  }, [testResetOnRefresh, showToast]);
+
   return (
     <div className="min-h-screen pb-24 sm:pb-10">
       <Header
@@ -206,6 +224,8 @@ export default function App() {
         onToggleFullscreen={toggleFullscreen}
         onOpenProjector={openProjectorWindow}
         sseConnected={sseConnected}
+        testResetOnRefresh={testResetOnRefresh}
+        onToggleTestReset={handleToggleTestReset}
       />
 
       {activeTab === 'home' && (
