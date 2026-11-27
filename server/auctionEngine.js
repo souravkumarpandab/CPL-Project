@@ -193,9 +193,18 @@ function isBatchProcessed(batchIds, roundMode) {
   return rows.every((r) => r.status === 'SOLD');
 }
 
-function drawSixBatchInternal(category, roundMode, currentBatchNumber) {
+function drawSixBatchInternal(category, roundMode, currentBatchNumber, prevBatchIds = []) {
   const eligible = getEligiblePool(category, roundMode);
-  const picked = shuffleUnbiased(eligible).slice(0, 6);
+  let shuffled = shuffleUnbiased(eligible);
+  // If <= 6 players remain and > 1 player exists, avoid returning the identical order on Shuffle
+  if (shuffled.length > 1 && shuffled.length <= 6 && prevBatchIds.length === shuffled.length) {
+    const prevStr = prevBatchIds.join(',');
+    for (let attempt = 0; attempt < 5; attempt++) {
+      if (shuffled.map((p) => p.id).join(',') !== prevStr) break;
+      shuffled = shuffleUnbiased(eligible);
+    }
+  }
+  const picked = shuffled.slice(0, 6);
   const batchIds = picked.map((p) => p.id);
   const nextBatchNumber = picked.length > 0 ? currentBatchNumber + 1 : currentBatchNumber;
   const firstPlayer = picked[0] || null;
@@ -282,6 +291,7 @@ export function selectCategoryAndRound({ category, roundMode }) {
 
 export function drawNextSixPlayers() {
   const state = getAuctionStateRow();
+  const prevBatchIds = JSON.parse(state.current_batch_json || '[]');
   // Reset any LIVE_BIDDING player back before drawing new batch
   if (state.current_player_id) {
     const cur = db
@@ -296,12 +306,13 @@ export function drawNextSixPlayers() {
     }
   }
 
-  pushUndoSnapshot('Randomly select 6 players');
+  pushUndoSnapshot('Shuffle 6 players');
   db.prepare('UPDATE auction_state SET last_outcome_json = NULL WHERE id = 1').run();
   drawSixBatchInternal(
     state.selected_category,
     state.round_mode,
-    state.batch_number
+    state.batch_number,
+    prevBatchIds
   );
   return getFullSnapshot();
 }
@@ -898,6 +909,19 @@ export function resetAuctionState({ clearPlayers = false } = {}) {
   } catch (err) {
     db.exec('ROLLBACK');
     throw err;
+  }
+
+  // Automatically draw initial batch in the first populated category when players exist
+  if (!clearPlayers) {
+    const firstPopulated = CATEGORIES.find(
+      (cat) => getEligiblePool(cat, 'MAIN').length > 0
+    );
+    if (firstPopulated) {
+      db.prepare('UPDATE auction_state SET selected_category = ? WHERE id = 1').run(
+        firstPopulated
+      );
+      drawSixBatchInternal(firstPopulated, 'MAIN', 0);
+    }
   }
 
   return getFullSnapshot();

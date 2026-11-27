@@ -317,7 +317,7 @@ export default function AdminPanel({
               onClick={actions.drawSix}
               className="flex items-center gap-1.5 rounded-xl border border-gold-400/40 bg-gold-500/15 px-4 py-2 font-sports text-xs font-bold uppercase text-gold-300"
             >
-              <Shuffle className="h-4 w-4" /> Draw 6 Random Players
+              <Shuffle className="h-4 w-4" /> Shuffle 6 Players
             </button>
 
             <button

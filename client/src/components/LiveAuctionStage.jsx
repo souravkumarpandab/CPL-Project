@@ -205,14 +205,125 @@ export default function LiveAuctionStage({
 
           {isAdmin && (
             <button
-              onClick={actions.drawSix}
+              onClick={() => {
+                soundFx.nextPlayer();
+                actions.drawSix();
+              }}
               className="flex items-center gap-1.5 rounded-xl border border-gold-400/40 bg-gold-500/15 px-3.5 py-2 font-sports text-xs font-bold uppercase tracking-wider text-gold-300 hover:bg-gold-500/25"
             >
               <Shuffle className="h-4 w-4" />
-              Draw 6 Random
+              Shuffle 6 Players
             </button>
           )}
         </div>
+      </div>
+
+      {/* SIX-PLAYER RANDOM SELECTION QUEUE (ALWAYS VISIBLE AT TOP OF STAGE) */}
+      <div className="stadium-glass rounded-2xl border border-gold-400/25 p-3 sm:p-4">
+        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Shuffle className="h-4 w-4 text-gold-400" />
+            <h3 className="font-sports text-sm font-bold uppercase tracking-wider text-white sm:text-base">
+              6-Player Auction Queue ({auction.selected_category} • {batch.length} Ready)
+            </h3>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="hidden text-xs text-slate-400 md:inline">
+              Click any player to stage them for bidding
+            </span>
+            {isAdmin && (
+              <button
+                onClick={() => {
+                  soundFx.nextPlayer();
+                  actions.drawSix();
+                }}
+                className="flex items-center gap-1 rounded-lg border border-gold-400/40 bg-gold-500/15 px-2.5 py-1 font-sports text-xs font-bold uppercase text-gold-300 hover:bg-gold-500/25"
+              >
+                <Shuffle className="h-3.5 w-3.5" />
+                Shuffle 6
+              </button>
+            )}
+          </div>
+        </div>
+
+        {batch.length > 0 ? (
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+            {batch.map((p, index) => {
+              const isSelected = currentPlayer?.id === p.id;
+              const isProcessed =
+                p.status === 'SOLD' ||
+                (auction.round_mode === 'MAIN' && p.status === 'UNSOLD');
+
+              return (
+                <button
+                  key={p.id}
+                  disabled={!isAdmin || isProcessed}
+                  onClick={() => {
+                    soundFx.nextPlayer();
+                    actions.selectPlayer(p.id);
+                  }}
+                  className={`group relative overflow-hidden rounded-xl border text-left transition-all ${
+                    isSelected
+                      ? 'border-gold-400 bg-gold-500/15 ring-2 ring-gold-400/60'
+                      : isProcessed
+                      ? 'border-white/5 bg-stadium-950/50 opacity-55'
+                      : 'border-white/10 bg-stadium-950/80 hover:border-gold-400/50'
+                  }`}
+                >
+                  <div className="relative h-28 w-full overflow-hidden sm:h-32">
+                    <PlayerPhoto
+                      photoUrl={p.photo_url}
+                      photoCached={p.photo_cached}
+                      name={p.full_name}
+                      serialNo={p.serial_no}
+                      faceCx={p.face_cx}
+                      faceCy={p.face_cy}
+                      faceZoom={p.face_zoom}
+                      fitMode={p.face_fit_mode}
+                      className="h-full w-full"
+                    />
+                    <div className="absolute left-1.5 top-1.5 rounded bg-black/75 px-1.5 py-0.5 font-sports text-[10px] font-bold text-gold-300">
+                      #{index + 1} • {p.serial_no}
+                    </div>
+                    <div
+                      className={`absolute right-1.5 top-1.5 rounded px-1.5 py-0.5 font-sports text-[10px] font-bold uppercase ${
+                        p.status === 'SOLD'
+                          ? 'bg-emerald-500 text-slate-950'
+                          : p.status === 'UNSOLD'
+                          ? 'bg-rose-500 text-white'
+                          : isSelected
+                          ? 'bg-gold-400 text-slate-950'
+                          : 'bg-black/70 text-slate-200'
+                      }`}
+                    >
+                      {p.status === 'SOLD'
+                        ? `SOLD ₹${p.sold_price}`
+                        : isSelected
+                        ? 'ON STAGE'
+                        : p.status}
+                    </div>
+                  </div>
+                  <div className="p-2">
+                    <div className="truncate font-sports text-xs font-bold uppercase text-white sm:text-sm">
+                      {p.full_name}
+                    </div>
+                    <div className="mt-0.5 flex items-center justify-between text-[10px] text-slate-400 sm:text-[11px]">
+                      <span>{p.age ? `Age ${p.age}` : p.category}</span>
+                      <span className="font-semibold text-gold-300">
+                        Base ₹{p.base_price}
+                      </span>
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="rounded-xl border border-dashed border-white/15 py-5 text-center text-sm text-slate-400">
+            No players queued in {auction.selected_category} ({auction.round_mode === 'UNSOLD' ? 'Unsold Pool' : 'Main Pool'}).
+            {isAdmin && ' Click Shuffle 6 Players or select another category.'}
+          </div>
+        )}
       </div>
 
       {/* MAIN FULL-SCREEN AUCTION STAGE */}
@@ -484,11 +595,14 @@ export default function LiveAuctionStage({
                     </button>
 
                     <button
-                      onClick={actions.skipPlayer}
-                      className="flex items-center justify-center gap-1 rounded-xl border border-white/15 bg-white/5 px-2.5 py-2 text-xs font-bold uppercase text-slate-200 hover:bg-white/15"
+                      onClick={() => {
+                        soundFx.nextPlayer();
+                        actions.skipPlayer();
+                      }}
+                      className="flex items-center justify-center gap-1 rounded-xl border border-gold-400/35 bg-gold-500/10 px-2.5 py-2 text-xs font-bold uppercase text-gold-200 hover:bg-gold-500/20"
                     >
-                      <SkipForward className="h-3.5 w-3.5" />
-                      Skip/Swap
+                      <Shuffle className="h-3.5 w-3.5" />
+                      Shuffle Player
                     </button>
 
                     <button
@@ -737,100 +851,6 @@ export default function LiveAuctionStage({
             </button>
           );
         })}
-      </div>
-
-      {/* SIX-PLAYER RANDOM SELECTION BATCH */}
-      <div className="stadium-glass rounded-2xl p-4">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Shuffle className="h-4 w-4 text-gold-400" />
-            <h3 className="font-sports text-base font-bold uppercase tracking-wider text-white">
-              Current Random Selection (6 Players • {auction.selected_category})
-            </h3>
-          </div>
-          <span className="text-xs text-slate-400">
-            Click a player card to stage them for live bidding. Next 6 auto-load when batch completes.
-          </span>
-        </div>
-
-        {batch.length > 0 ? (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            {batch.map((p, index) => {
-              const isSelected = currentPlayer?.id === p.id;
-              const isProcessed =
-                p.status === 'SOLD' ||
-                (auction.round_mode === 'MAIN' && p.status === 'UNSOLD');
-
-              return (
-                <button
-                  key={p.id}
-                  disabled={!isAdmin || isProcessed}
-                  onClick={() => {
-                    soundFx.nextPlayer();
-                    actions.selectPlayer(p.id);
-                  }}
-                  className={`group relative overflow-hidden rounded-xl border text-left transition-all ${
-                    isSelected
-                      ? 'border-gold-400 bg-gold-500/15 ring-2 ring-gold-400/60'
-                      : isProcessed
-                      ? 'border-white/5 bg-stadium-950/50 opacity-55'
-                      : 'border-white/10 bg-stadium-950/80 hover:border-gold-400/50'
-                  }`}
-                >
-                  <div className="relative h-40 w-full overflow-hidden">
-                    <PlayerPhoto
-                      photoUrl={p.photo_url}
-                      photoCached={p.photo_cached}
-                      name={p.full_name}
-                      serialNo={p.serial_no}
-                      faceCx={p.face_cx}
-                      faceCy={p.face_cy}
-                      faceZoom={p.face_zoom}
-                      fitMode={p.face_fit_mode}
-                      className="h-full w-full"
-                    />
-                    <div className="absolute left-2 top-2 rounded bg-black/75 px-1.5 py-0.5 font-sports text-[10px] font-bold text-gold-300">
-                      #{index + 1} • {p.serial_no}
-                    </div>
-                    <div
-                      className={`absolute right-2 top-2 rounded px-1.5 py-0.5 font-sports text-[10px] font-bold uppercase ${
-                        p.status === 'SOLD'
-                          ? 'bg-emerald-500 text-slate-950'
-                          : p.status === 'UNSOLD'
-                          ? 'bg-rose-500 text-white'
-                          : isSelected
-                          ? 'bg-gold-400 text-slate-950'
-                          : 'bg-black/70 text-slate-200'
-                      }`}
-                    >
-                      {p.status === 'SOLD'
-                        ? `SOLD ₹${p.sold_price}`
-                        : isSelected
-                        ? 'ON STAGE'
-                        : p.status}
-                    </div>
-                  </div>
-                  <div className="p-2.5">
-                    <div className="truncate font-sports text-sm font-bold uppercase text-white">
-                      {p.full_name}
-                    </div>
-                    <div className="mt-0.5 flex items-center justify-between text-[11px] text-slate-400">
-                      <span>{p.age ? `Age ${p.age}` : p.category}</span>
-                      <span className="font-semibold text-gold-300">
-                        Base ₹{p.base_price}
-                      </span>
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="rounded-xl border border-dashed border-white/15 py-6 text-center text-sm text-slate-400">
-            No players queued in this batch. Click{' '}
-            <span className="font-semibold text-gold-300">Draw 6 Random</span> or switch category.
-          </div>
-        )}
       </div>
     </div>
   );

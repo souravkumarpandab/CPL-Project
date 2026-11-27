@@ -145,7 +145,7 @@ export default function App() {
     pauseAuction: wrap(api.pauseAuction, 'Auction paused.'),
     resumeAuction: wrap(api.resumeAuction, 'Auction resumed.'),
     selectCategory: wrap(api.selectCategory),
-    drawSix: wrap(api.drawSix, '6 random players selected!'),
+    drawSix: wrap(api.drawSix, 'Players shuffled (6-player queue updated)!'),
     selectPlayer: wrap(api.selectPlayer),
     startBidding: wrap(api.startBidding),
     placeBid: wrap(api.placeBid),
@@ -153,7 +153,7 @@ export default function App() {
     markSold: wrap(api.markSold),
     markUnsold: wrap(api.markUnsold),
     nextPlayer: wrap(api.nextPlayer),
-    skipPlayer: wrap(api.skipPlayer, 'Player skipped / swapped.'),
+    skipPlayer: wrap(api.skipPlayer, 'Shuffled to a random player!'),
     clearOutcome: wrap(api.clearOutcome),
     undo: wrap(async () => {
       const res = await api.undo();
