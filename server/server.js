@@ -63,13 +63,50 @@ app.use('/uploads', express.static(UPLOADS_DIR, staticCacheOpts));
 app.use('/images', express.static(path.join(ROOT_DIR, 'images'), staticCacheOpts));
 app.use('/player-photos', express.static(LOCAL_PHOTOS_DIR, staticCacheOpts));
 
-// Admin Session Tokens (persisted in memory + validated against settings passcode)
-const activeTokens = new Set();
+// Persistent HMAC-signed Admin Session Tokens (survive server restarts & redeploys)
+const revokedTokens = new Set();
+
+function getAuthSigningKey() {
+  let secret = process.env.AUTH_SECRET || getSetting('auth_secret', '');
+  if (!secret) {
+    secret = crypto.randomBytes(32).toString('hex');
+    setSetting('auth_secret', secret);
+  }
+  const passcode = getSetting('admin_passcode', '2026');
+  return `${secret}:${passcode}`;
+}
+
+function issueAdminToken() {
+  const payload = Buffer.from(
+    JSON.stringify({ role: 'admin', iat: Date.now(), nonce: crypto.randomBytes(8).toString('hex') })
+  ).toString('base64url');
+  const sig = crypto
+    .createHmac('sha256', getAuthSigningKey())
+    .update(payload)
+    .digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+function verifyAdminToken(token) {
+  if (!token || revokedTokens.has(token)) return false;
+  const parts = String(token).split('.');
+  if (parts.length !== 2) return false;
+  const [payload, sig] = parts;
+  if (!payload || !sig) return false;
+  const expectedSig = crypto
+    .createHmac('sha256', getAuthSigningKey())
+    .update(payload)
+    .digest('base64url');
+  const a = Buffer.from(sig);
+  const b = Buffer.from(expectedSig);
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
 
 function requireAdmin(req, res, next) {
   const auth = req.headers.authorization || '';
   const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
-  if (!token || !activeTokens.has(token)) {
+  if (!verifyAdminToken(token)) {
     return res.status(401).json({
       error: 'Administrator authentication required.',
       code: 'ADMIN_AUTH_REQUIRED',
@@ -227,25 +264,24 @@ app.get('/api/state', (_req, res) => {
 // Admin Auth
 app.post('/api/auth/login', (req, res) => {
   const { passcode } = req.body || {};
-  const expected = getSetting('admin_passcode', '2026');
-  if (String(passcode || '') !== String(expected)) {
+  const expected = String(getSetting('admin_passcode', '2026')).trim();
+  if (String(passcode || '').trim() !== expected) {
     return res.status(403).json({ error: 'Incorrect administrator passcode.' });
   }
-  const token = crypto.randomBytes(24).toString('hex');
-  activeTokens.add(token);
+  const token = issueAdminToken();
   res.json({ token });
 });
 
 app.post('/api/auth/verify', (req, res) => {
   const auth = req.headers.authorization || '';
   const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
-  res.json({ valid: Boolean(token && activeTokens.has(token)) });
+  res.json({ valid: verifyAdminToken(token) });
 });
 
 app.post('/api/auth/logout', (req, res) => {
   const auth = req.headers.authorization || '';
   const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
-  if (token) activeTokens.delete(token);
+  if (token) revokedTokens.add(token);
   res.json({ ok: true });
 });
 

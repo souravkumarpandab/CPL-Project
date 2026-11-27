@@ -222,7 +222,7 @@ export function getAllSettings() {
   const rows = db.prepare('SELECT key, value FROM settings').all();
   const out = {};
   for (const r of rows) {
-    if (r.key !== 'admin_passcode') {
+    if (r.key !== 'admin_passcode' && r.key !== 'auth_secret') {
       out[r.key] = r.value;
     }
   }
