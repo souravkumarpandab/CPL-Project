@@ -1,0 +1,79 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background-color: #040711;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -10%, rgba(29, 78, 216, 0.28), transparent 70%),
+      radial-gradient(ellipse 60% 40% at 85% 15%, rgba(234, 179, 8, 0.12), transparent 65%),
+      radial-gradient(ellipse 50% 45% at 15% 85%, rgba(30, 64, 175, 0.18), transparent 70%);
+    background-attachment: fixed;
+    min-height: 100vh;
+  }
+
+  button,
+  a,
+  label {
+    touch-action: manipulation;
+  }
+}
+
+.stadium-glass {
+  background: linear-gradient(145deg, rgba(13, 23, 54, 0.88), rgba(6, 11, 27, 0.94));
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.gold-border-glow {
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  box-shadow:
+    0 0 30px rgba(234, 179, 8, 0.15),
+    inset 0 0 24px rgba(234, 179, 8, 0.05);
+}
+
+.spotlight-stage {
+  background:
+    radial-gradient(circle at 50% 25%, rgba(250, 204, 21, 0.18) 0%, rgba(30, 58, 138, 0.25) 38%, rgba(4, 7, 17, 0.95) 75%);
+}
+
+@keyframes teamMarquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-team-marquee {
+  display: flex;
+  width: max-content;
+  animation: teamMarquee 26s linear infinite;
+}
+
+.marquee-wrapper:hover .animate-team-marquee {
+  animation-play-state: paused;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #070d1f;
+}
+::-webkit-scrollbar-thumb {
+  background: #1e3a8a;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #eab308;
+}
